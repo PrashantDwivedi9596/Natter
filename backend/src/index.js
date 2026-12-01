@@ -2,15 +2,17 @@ import express from 'express'
 import fs from 'fs'
 import path from 'path'
 import 'dotenv/config'
+
 import { clerkMiddleware } from '@clerk/express'
 import clerkWebHook from './webhooks/clerk.webhook.js'
 import { connectDB } from './lib/db.js' // Import the connectDB function from db.js
 import cors from 'cors'
 import job from './lib/cron.js'
+import { app, server } from './lib/socket.js'
 
 import authRoutes from './routes/auth.route.js'
+import messageRoute from './routes/message.route.js'
 
-const app = express()
 const PORT = process.env.PORT || 3000
 const FRONTEND_URL = process.env.FRONTEND_URL
 const publicDir = path.join(process.cwd(), 'public')
@@ -23,11 +25,12 @@ app.use(
 )
 
 app.use('/api/auth', authRoutes)
+app.use('/api/messages', messageRoute)
 
 app.use(express.json()) //allow to parse JSON data in the request body
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL,
+    origin: FRONTEND_URL,
     credentials: true,
   }),
 )
@@ -47,7 +50,7 @@ if (fs.existsSync(publicDir)) {
   })
 }
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   connectDB() // Call the connectDB function to establish a connection to MongoDB
   console.log(`Server is running on port ${PORT}`)
   if (process.env.NODE_ENV === 'production') {
